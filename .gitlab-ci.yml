@@ -1,0 +1,50 @@
+# You can override the included template(s) by including variable overrides
+# SAST customization: https://docs.gitlab.com/user/application_security/sast/#available-cicd-variables
+# Secret Detection customization: https://docs.gitlab.com/user/application_security/secret_detection/pipeline/configure/
+# Dependency Scanning customization: https://docs.gitlab.com/user/application_security/dependency_scanning/dependency_scanning_sbom/#customizing-analyzer-behavior
+# Container Scanning customization: https://docs.gitlab.com/user/application_security/container_scanning/#customizing-analyzer-behavior
+# Note that environment variables can be set in several places
+# See https://docs.gitlab.com/ci/variables/#cicd-variable-precedence
+stages:
+- test
+- secret-detection
+- deploy
+sast:
+  stage: test
+include:
+- template: Security/SAST.gitlab-ci.yml
+- template: Security/Secret-Detection.gitlab-ci.yml
+variables:
+  SECRET_DETECTION_ENABLED: 'true'
+  GCP_PROJECT_ID: salinlahi
+  GCP_REGION: asia-southeast1
+  CLOUD_RUN_SERVICE: salinlahi-api
+  ARTIFACT_REPO: salinlahi-services
+  FIREBASE_PROJECT: salinlahi
+  FRONTEND_ORIGIN: https://salinlahi-frontend--salinlahi.asia-southeast1.hosted.app
+  GITLAB_CI_SERVICE_ACCOUNT: gitlab-ci@salinlahi.iam.gserviceaccount.com
+secret_detection:
+  stage: secret-detection
+
+deploy_frontend:
+  stage: deploy
+  image: google/cloud-sdk:slim
+  before_script:
+    - bash infra/scripts/frontend/ci-before.sh
+  script:
+    # GOOGLE_APPLICATION_CREDENTIALS = GitLab File variable (service account JSON)
+    - bash infra/scripts/frontend/01-firebase_deploy.sh
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+deploy_backend:
+  stage: deploy
+  image: google/cloud-sdk:slim
+  before_script:
+    # Same service account file as frontend (needs Cloud Build, Run, Artifact Registry, Secret Manager)
+    - bash infra/scripts/backend/00-gcloud_login.sh
+    - bash infra/scripts/backend/ci-prepare-env.sh
+  script:
+    - bash infra/scripts/backend/01-cloud_run_deploy.sh
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

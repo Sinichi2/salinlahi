@@ -1,0 +1,16 @@
+# Settings for Backend (on Cloud Run).
+# See https://firebase.google.com/docs/app-hosting/configure#cloud-run
+runConfig:
+  minInstances: 0
+  # maxInstances: 100
+  # concurrency: 80
+  # cpu: 1
+  # memoryMiB: 512
+
+# Environment variables and secrets.
+env:
+  # Replace with your Cloud Run URL after first API deploy (see backend/DEPLOY_CLOUD_RUN.md)
+  - variable: VITE_API_SERVER_URL
+    value: https://salinlahi-api-REPLACE_ME.a.run.app
+    availability:
+      - BUILD
